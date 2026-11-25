@@ -4,11 +4,16 @@ const socket = io(); // "io" comes from /socket.io/socket.io.js
 // number in the map -> cell color. Add new tiles here!
 const TILE_COLORS = {
   0: 'white',
-  1: 'darkred',   // kills
+    1: 'green',   // escape from current level
+    2: 'black' // blocked tiles
+    /*
+    -- what is the goal of your game?
+    collect green blocks to get levels
+    */
 };
 
 // optional symbol drawn on the tile
-const TILE_LABELS = { 1: 'x', 2: '↑', 6: 'c', 7: 'c', 8: 'c', 15: 'r', 16: 's' };
+const TILE_LABELS = { 1: ' ', 2: ' '};
 
 // --- HTML elements ---
 const gridContainer = document.getElementById('grid');
@@ -20,6 +25,7 @@ const joinBtn = document.getElementById('joinBtn');
 const messageInput = document.getElementById('messageInput');
 const sendBtn = document.getElementById('sendBtn');
 const messagesContainer = document.getElementById('messages');
+const ScoreboardContainer = document.getElementById('scoreboard');
 
 // --- State ---
 let map = null;          // the map of the place we are in (lobby or dungeon room), sent by the server
@@ -43,14 +49,18 @@ function generateGrid() {
       cell.textContent = TILE_LABELS[tile] || '';
       gridContainer.appendChild(cell);
     }
-  }
+    }
+    ScoreboardContainer.style.gridAutoRows = `repeat(${players.length}, 20px)`;
 }
 
 function renderPlayers() {
     if (!map) return;
+    console.log(players)
     if (!players || typeof players !== 'object') return;
   document.querySelectorAll('.player').forEach(el => el.remove());
-  const cols = map[0].length;
+    const cols = map[0].length;
+    let i = 1; // current player value
+    ScoreboardContainer.innerHTML = ' ';
   Object.values(players).forEach((player) => {
       if (player.pos) {
           const [x, y] = player.pos;
@@ -58,10 +68,20 @@ function renderPlayers() {
           if (!cell) return;
           const dot = document.createElement('div');
           dot.className = 'player';
-          console.log(player)
+
           dot.textContent = player.nickname[0];
           dot.style.backgroundColor = `rgb(${player.color.join(',')})`;
           cell.appendChild(dot);
+
+          if (player.crown == true) {
+              ScoreboardContainer.innerHTML += ("AND THE WINNER IS: \n " + player.nickname + " : " + player.score+ "\n \n \n \n"); //nickname not name!
+
+          }
+          else {
+
+              ScoreboardContainer.innerHTML += (i + ". " + player.nickname + " : " + player.score); //nickname not name!
+          }
+
       }
   });
 }
@@ -138,15 +158,14 @@ messageInput.addEventListener('keydown', (e) => {
 // --- Server events ---
 // The map we should show changed (joined, lobby opened/closed, new dungeon room, chest taken)
 socket.on('mapUpdate', ({ map: newMap }) => {
-  map = newMap;
+    map = newMap;
   generateGrid();
-    renderPlayers(); 
+   renderPlayers(); 
 
 });
 
 socket.on('updatePlayers', (serverPlayers) => {
     players = serverPlayers.serverPlayers;
-    console.log(players);
     generateGrid();
     renderPlayers();
 });

@@ -20,9 +20,11 @@ const scoreboard = {};
 
 //const AllTimeScoreboard = JSON.parse(fs.readFileSync(path.join(__dirname, 'scoreboard.json'), 'utf8'));
 
+mainMap.Restart();
+
 
 function broadcastPlayers() {
-    io.emit('updatePlayers', players);
+    io.emit('updatePlayers', { serverPlayers: players });
     io.emit('mapUpdate', {
         map: mainMap.getMap()
     });
@@ -59,7 +61,10 @@ io.on('connection', (socket) => {
         players[socket.id] = {
             nickname: cleanName,
             color: validColor ? player.color : [255, 0, 0],
-            pos: player.pos
+            pos: player.pos,
+            score: 0,
+            crown: false 
+            //SECONDARY SETTING THE SCORE FOR 0!
         };
 
         socket.join('main');
@@ -90,10 +95,39 @@ io.on('connection', (socket) => {
         if (!inside) return;
 
         if (Math.abs(x - p.pos[0]) + Math.abs(y - p.pos[1]) > 1) return; // max 1 tile
-  //      if (SOLID.includes(map[y][x])) return;                           // walls block you
+        //      if (SOLID.includes(map[y][x])) return;                           // walls block you
+
+
+        if (map[y][x] === 2) return;
+        if (map[y][x] === 1) {
+            mainMap.setClear(x, y);
+            mainMap.setValAtRandom();
+            mainMap.setBlockAtRandom();
+            mainMap.setBlockAtRandom();
+            //MAKE THE PLAYER SCORE GO UP!
+            isGameRunning = true;
+            Object.values(players).forEach((player) => {
+                if (player.crown == true) {
+                    isGameRunning = false;
+
+                    }
+
+            });
+
+            if (isGameRunning) {
+                players[socket.id].score+=1;
+            }
+            
+
+            // if player has scored 100 then he wins and map restarts in 10 seconds
+
+
+        }
+
+
         p.pos = [x, y];
 
-        players[socket.id].pos =p.pos;
+        players[socket.id].pos=p.pos;
  
         broadcastPlayers('main');
         socket.emit('updatePlayers', {
@@ -102,40 +136,73 @@ io.on('connection', (socket) => {
     });
 });
 
-/*
-we are gonna use it to count score
-function startCountdown(n) {
-    if (countdowns[n]) return; // already running - don't restart it
-    console.log(`[lobby ${n}] someone stepped in - countdown started`);
-    let secondsLeft = COUNTDOWN_SECONDS;
-    io.to('main').emit('lobbyStatus', { lobby: n, secondsLeft });
+// MAKE regular events spawn good tiles to stand on
+// like a timer to get to green point?
 
-    countdowns[n] = setInterval(() => {
-        secondsLeft--;
-        if (secondsLeft > 0) {
-            io.to('main').emit('lobbyStatus', { lobby: n, secondsLeft });
-        } else {
-            stopCountdown(n);
-            try {
+setInterval(() => {
+    // CLEARING MAP!
+    //OR CLEARING ENTIRE MAP WHEN SOMEONE SCORES 100
+    const map = mainMap.getMap();
+    const wallPositions = [];
 
-                console.log(`[lobby ${n}] countdown finished - launching the dungeon`);
-                launchDungeon(n);
-            } catch (err) {
-                // a bug while launching must not kill the whole server
-                console.error(`[lobby ${n}] COULD NOT START THE DUNGEON:`, err);
+    Object.values(players).forEach((player) => {
+        if (player.score >= 100) {
+            if (player.crown == true) {
+                //CLEAR ENTIRE MAP
+                mainMap.Restart();
+
+                Object.values(players).forEach((player) => {
+                    player.score = 0;
+                    player.crown = false;
+                });
+                io.emit('mapUpdate', {
+                    map: mainMap.getMap()
+                }); // always the CURRENT map
+                io.emit('updatePlayers', {
+                    serverPlayers: players
+                });
+            }
+            else {
+                player.crown = true
             }
         }
-    }, 1000);
-}
+    });
 
-function stopCountdown(n) {
-    if (!countdowns[n]) return;
-    console.log(`[lobby ${n}] countdown stopped`);
-    clearInterval(countdowns[n]);
-    delete countdowns[n];
-    io.to('main').emit('lobbyStatus', { lobby: n, secondsLeft: null }); // null = hide it
-}
-*/
+
+
+
+    for (let y = 0; y < map.length; y++) {
+        for (let x = 0; x < map[y].length; x++) {
+            if (map[y][x] === 2) {
+                wallPositions.push([x, y]);
+            }
+        }
+    }
+
+ 
+    let randomWall = null;
+    //only if there are more than 50 walls!
+    if (wallPositions.length > 50) {
+        const randomIndex = Math.floor(Math.random() * wallPositions.length);
+        randomWall = wallPositions[randomIndex];
+    }
+
+    if (randomWall) {
+        mainMap.setClear(randomWall[0], randomWall[1]);
+        io.emit('mapUpdate', {
+            map: mainMap.getMap()
+        }); // always the CURRENT map
+
+
+    } else {
+        console.log('No wall found to clear');
+    }
+
+
+
+
+}, 5000);
+
 
 
 server.listen(port, () => {
