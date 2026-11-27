@@ -33,7 +33,7 @@ npm install
 ```bash
 npm start          # or: node index.js
 ```
-Open http://localhost:3000 in your browser. Open it in several tabs or devices to test multiplayer.
+Open http://localhost:1337 in your browser. Open it in several tabs or devices to test multiplayer.
 
 To change the port:
 ```bash
