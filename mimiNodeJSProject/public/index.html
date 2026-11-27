@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shared Map with Chat</title>
+    <title>Small game with chat</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,12 +17,14 @@
                 <input type="color" id="color" value="#ff0000">
                 <div>W A S D - movement</div>
                 <div>Spacebar - vote for next round</div>
+                <div>Go on green blocks to get points</div>
+                <div>Whoever scores the target score first, wins!</div>
                 <button id="joinBtn">Join</button>
             </div>
             <div class="chat hidden" id="chat">
                 <div class="messages" id="messages"></div>
-                <input type="text" id="messageInput" placeholder="Napisz wiadomo��...">
-                <button id="sendBtn">Wy�lij</button>
+                <input type="text" id="messageInput" placeholder="Type your message...">
+                <button id="sendBtn">Send</button>
                 <div class="scoreboard" id="scoreboard"></div>
 
             </div>
