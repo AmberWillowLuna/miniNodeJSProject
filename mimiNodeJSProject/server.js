@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const MainMap = require('./public/mainMap.js').default;
 
-var port = process.env.PORT || 1337;
+var port = process.env.PORT || 3000;
 
 
 const app = express();
