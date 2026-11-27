@@ -85,11 +85,13 @@ function renderPlayers() {
           }
           else {
 
-              ScoreboardContainer.innerHTML += (i + ". " + player.nickname + " : " + player.score); //nickname not name!
+              ScoreboardContainer.innerHTML += ("<br>" + i + ". " + player.nickname + " : " + player.score); //nickname not name!
+
           }
           if (player.flag) {
               ScoreboardContainer.innerHTML += "<br>Voting for restart"
           }
+          i++;
 
 
       }
