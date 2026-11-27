@@ -171,7 +171,23 @@ io.on('connection', (socket) => {
             serverPlayers: players
         });
     });
+
+
+    socket.on('disconnect', () => {
+        delete players[socket.id]
+
+        broadcastPlayers('main');
+        socket.emit('updatePlayers', {
+            serverPlayers: players
+        });
+
+    });
 });
+
+
+
+
+
 
 // MAKE regular events spawn good tiles to stand on
 // like a timer to get to green point?
