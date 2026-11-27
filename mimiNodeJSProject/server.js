@@ -23,6 +23,8 @@ const scoreboard = {};
 mainMap.Restart();
 
 
+let WINNING_SCORE = 110;
+
 function broadcastPlayers() {
     io.emit('updatePlayers', { serverPlayers: players });
     io.emit('mapUpdate', {
@@ -63,9 +65,14 @@ io.on('connection', (socket) => {
             color: validColor ? player.color : [255, 0, 0],
             pos: player.pos,
             score: 0,
-            crown: false 
+            crown: false, 
+            flag: false,
+            socket: socket.id
             //SECONDARY SETTING THE SCORE FOR 0!
         };
+
+        WINNING_SCORE = Math.max(110 - 10 * (Object.keys(players).length), 40);
+
 
         socket.join('main');
 
@@ -80,6 +87,36 @@ io.on('connection', (socket) => {
         });
 
         //broadcastPlayers('main');
+    });
+
+    socket.on('setFlag', (socket) => {
+        //this is give up flag
+        //if more than 0.6 player set the flag
+        //the game gives the most scored player the corwn and the next spawn the game should restart
+        players[socket].flag = !players[socket].flag;
+        let maxScoredPlayer = " ";
+        let maxScoreCurrently = 0;
+        let i=0.0
+        Object.values(players).forEach((player) => {
+            if (player.flag) {
+                i += 1.0; //i do this, cuz potencial dissconnection may lead to problems 
+                //although idealy - one global var - incremented and decremeented depending on player[socket].flag
+            }
+            if (player.score > maxScoreCurrently) {
+                maxScoreCurrently = player.score;
+                maxScoredPlayer = player.socket;
+            }
+        });
+
+        if (parseFloat(i / parseFloat(Object.keys(players).length)) > 0.6) {
+            if (maxScoredPlayer != " ") {
+
+                players[maxScoredPlayer].score = 200;
+            }
+        }
+
+        broadcastPlayers('main');
+
     });
 
 
@@ -144,9 +181,8 @@ setInterval(() => {
     //OR CLEARING ENTIRE MAP WHEN SOMEONE SCORES 100
     const map = mainMap.getMap();
     const wallPositions = [];
-
     Object.values(players).forEach((player) => {
-        if (player.score >= 100) {
+        if (player.score >= WINNING_SCORE) {
             if (player.crown == true) {
                 //CLEAR ENTIRE MAP
                 mainMap.Restart();
@@ -154,6 +190,7 @@ setInterval(() => {
                 Object.values(players).forEach((player) => {
                     player.score = 0;
                     player.crown = false;
+                    player.flag = false;
                 });
                 io.emit('mapUpdate', {
                     map: mainMap.getMap()

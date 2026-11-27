@@ -5,13 +5,14 @@ export default class Player {
     _pos;
     _score;
     _crown;
-
+    _flag;
     constructor(nickname, color, pos) {
         this._nickname = nickname;
         this._color = color;
         this._pos = pos;
         this._score = 0;
         this._crown = false;
+        this._flag = false; 
         //remember that in server.js the object is different and
         //score and crown is defined again
     }
@@ -22,8 +23,17 @@ export default class Player {
             color: this._color,
             pos: this._pos,
             score: this._score,
-            crown: this._crown
+            crown: this._crown,
+            flag: this._flag
         };
+    }
+
+
+    setFlag() {
+        this._flag = !this._flag;
+    }
+    getFlag() {
+        return this._flag;
     }
 
     setPos(pos) {

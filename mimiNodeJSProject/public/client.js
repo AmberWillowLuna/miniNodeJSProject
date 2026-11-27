@@ -35,6 +35,7 @@ const countdowns = {};   // lobby number -> seconds left
 
 // --- Drawing ---
 function generateGrid() {
+
   const rows = map.length;
   const cols = map[0].length; // dungeon rooms are 10x10, the lobby is 25x25
   gridContainer.style.gridTemplateColumns = `repeat(${cols}, 20px)`;
@@ -51,16 +52,21 @@ function generateGrid() {
     }
     }
     ScoreboardContainer.style.gridAutoRows = `repeat(${players.length}, 20px)`;
+
 }
 
 function renderPlayers() {
     if (!map) return;
-    console.log(players)
+
     if (!players || typeof players !== 'object') return;
   document.querySelectorAll('.player').forEach(el => el.remove());
     const cols = map[0].length;
     let i = 1; // current player value
     ScoreboardContainer.innerHTML = ' ';
+
+
+    let WINNING_SCORE = Math.max(110 - 10 * (Object.keys(players).length), 40);
+    ScoreboardContainer.innerHTML += "Current winning score: " + WINNING_SCORE+"<br>";
   Object.values(players).forEach((player) => {
       if (player.pos) {
           const [x, y] = player.pos;
@@ -74,13 +80,17 @@ function renderPlayers() {
           cell.appendChild(dot);
 
           if (player.crown == true) {
-              ScoreboardContainer.innerHTML += ("AND THE WINNER IS: \n " + player.nickname + " : " + player.score+ "\n \n \n \n"); //nickname not name!
+              ScoreboardContainer.innerHTML += ("AND THE WINNER IS: \n " + player.nickname + " : " + player.score+ "<br> <br>"); //nickname not name!
 
           }
           else {
 
               ScoreboardContainer.innerHTML += (i + ". " + player.nickname + " : " + player.score); //nickname not name!
           }
+          if (player.flag) {
+              ScoreboardContainer.innerHTML += "<br>Voting for restart"
+          }
+
 
       }
   });
@@ -131,6 +141,7 @@ document.addEventListener('keydown', (e) => {
     case 's': y++; break;
     case 'a': x--; break;
     case 'd': x++; break;
+      case ' ': socket.emit('setFlag', socket.id);
     default: return;
   }
 
