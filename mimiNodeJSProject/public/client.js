@@ -89,7 +89,7 @@ function renderPlayers() {
 
           }
           if (player.ability == 0) {
-              ScoreboardContainer.innerHTML += "ABILITY READY"
+              ScoreboardContainer.innerHTML += "  - ABILITY READY"
           }
           if (player.flag) {
               ScoreboardContainer.innerHTML += "<br>Voting for restart"
