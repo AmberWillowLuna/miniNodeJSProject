@@ -22,8 +22,10 @@ const scoreboard = {};
 
 mainMap.Restart();
 
+let ReReRestart = 0; //if nobody picks up a point for 20 seconds givee highest scored player a crown
 
-let WINNING_SCORE = 110;
+
+let WINNING_SCORE = 100;
 
 function broadcastPlayers() {
     io.emit('updatePlayers', { serverPlayers: players });
@@ -65,26 +67,21 @@ io.on('connection', (socket) => {
             color: validColor ? player.color : [255, 0, 0],
             pos: player.pos,
             score: 0,
+            ability: 0,
             crown: false, 
             flag: false,
             socket: socket.id
             //SECONDARY SETTING THE SCORE FOR 0!
         };
 
-        WINNING_SCORE = Math.max(110 - 10 * (Object.keys(players).length), 40);
+        WINNING_SCORE = Math.max(120 - 20 * (Object.keys(players).length), 25);
 
 
         socket.join('main');
 
         
 
-        socket.emit('mapUpdate', {
-            map: mainMap.getMap()
-            }); // always the CURRENT map
-
-        socket.emit('updatePlayers', {
-            serverPlayers: players
-        });
+        broadcastPlayers('main');
 
         //broadcastPlayers('main');
     });
@@ -117,6 +114,16 @@ io.on('connection', (socket) => {
 
         broadcastPlayers('main');
 
+    });
+
+    socket.on('break', ({ x, y } = {}) => {
+
+        const map = mainMap.getMap();
+        if (map[y][x] == 2) {
+            mainMap.setClear(x, y);
+            players[socket.id].ability = 4;
+        }
+        broadcastPlayers('main');
     });
 
 
@@ -154,6 +161,7 @@ io.on('connection', (socket) => {
             if (isGameRunning) {
                 players[socket.id].score+=1;
             }
+            ReReRestart = 0;
             
 
             // if player has scored 100 then he wins and map restarts in 10 seconds
@@ -167,9 +175,7 @@ io.on('connection', (socket) => {
         players[socket.id].pos=p.pos;
  
         broadcastPlayers('main');
-        socket.emit('updatePlayers', {
-            serverPlayers: players
-        });
+
     });
 
 
@@ -177,14 +183,11 @@ io.on('connection', (socket) => {
         delete players[socket.id]
 
         broadcastPlayers('main');
-        socket.emit('updatePlayers', {
-            serverPlayers: players
-        });
 
     });
 });
 
-
+// reset on blocade ALL green blocks - when no one picks up for 20 seconds
 
 
 
@@ -197,6 +200,26 @@ setInterval(() => {
     //OR CLEARING ENTIRE MAP WHEN SOMEONE SCORES 100
     const map = mainMap.getMap();
     const wallPositions = [];
+    if (ReReRestart > 4) {
+        let maxScoredPlayer = " ";
+        let maxScoreCurrently = 0;
+
+        Object.values(players).forEach((player) => {
+            if (player.score > maxScoreCurrently) {
+                maxScoreCurrently = player.score;
+                maxScoredPlayer = player.socket;
+            }
+        });
+
+       
+        if (maxScoredPlayer != " ") {
+                players[maxScoredPlayer].score = 200;
+        }
+
+        broadcastPlayers('main');
+    }
+
+
     Object.values(players).forEach((player) => {
         if (player.score >= WINNING_SCORE) {
             if (player.crown == true) {
@@ -208,12 +231,7 @@ setInterval(() => {
                     player.crown = false;
                     player.flag = false;
                 });
-                io.emit('mapUpdate', {
-                    map: mainMap.getMap()
-                }); // always the CURRENT map
-                io.emit('updatePlayers', {
-                    serverPlayers: players
-                });
+                broadcastPlayers('main');
             }
             else {
                 player.crown = true
@@ -251,8 +269,11 @@ setInterval(() => {
         console.log('No wall found to clear');
     }
 
+    ReReRestart += 1;
 
-
+    Object.values(players).forEach((player) => {
+        player.ability = Math.max(player.ability - 1, 0);
+    });
 
 }, 5000);
 

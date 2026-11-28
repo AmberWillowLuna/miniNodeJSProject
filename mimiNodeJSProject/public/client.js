@@ -65,7 +65,7 @@ function renderPlayers() {
     ScoreboardContainer.innerHTML = ' ';
 
 
-    let WINNING_SCORE = Math.max(110 - 10 * (Object.keys(players).length), 40);
+    let WINNING_SCORE = Math.max(120 - 20 * (Object.keys(players).length), 25);
     ScoreboardContainer.innerHTML += "Current winning score: " + WINNING_SCORE+"<br>";
   Object.values(players).forEach((player) => {
       if (player.pos) {
@@ -87,6 +87,9 @@ function renderPlayers() {
 
               ScoreboardContainer.innerHTML += ("<br>" + i + ". " + player.nickname + " : " + player.score); //nickname not name!
 
+          }
+          if (player.ability == 0) {
+              ScoreboardContainer.innerHTML += "ABILITY READY"
           }
           if (player.flag) {
               ScoreboardContainer.innerHTML += "<br>Voting for restart"
@@ -126,6 +129,7 @@ joinBtn.addEventListener('click', () => {
 // --- Movement (WASD) ---
 document.addEventListener('keydown', (e) => {
 
+    console.log(e.key.toLowerCase())
   if (!localPlayer || !map) return;
 
   // If the user is typing in the chat (or any input), don't move
@@ -134,7 +138,7 @@ document.addEventListener('keydown', (e) => {
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   // Our position comes from the SERVER's copy, so we can never get out of sync
     const me = players[socket.id];
-
+    let moveORbreak = true; // true if move, false if break
   if (!me) return;
   let [x, y] = me.pos;
 
@@ -144,14 +148,37 @@ document.addEventListener('keydown', (e) => {
     case 'a': x--; break;
     case 'd': x++; break;
       case ' ': socket.emit('setFlag', socket.id);
+          break;
+      case 'arrowup':
+          y--;
+          moveORbreak = false;
+          break;
+      case 'arrowdown':
+          y++;
+          moveORbreak = false;
+          break;
+      case 'arrowleft':
+          x--;
+          moveORbreak = false;
+          break;
+      case 'arrowright':
+          x++;
+          moveORbreak = false;
+          break;
     default: return;
   }
 
   x = Math.max(0, Math.min(map[0].length - 1, x));
   y = Math.max(0, Math.min(map.length - 1, y));
 
-  // The server decides what the tile does (lobby countdown, chest, next room...)
-  socket.emit('move', { x, y }); // the dot moves when the server answers with updatePlayers
+    // The server decides what the tile does (lobby countdown, chest, next room...)
+    if (moveORbreak) {
+        socket.emit('move', { x, y });
+        // the dot moves when the server answers with updatePlayers
+    }
+    else {
+        socket.emit('break', { x, y });
+    }
 });
 
 // --- Chat ---
